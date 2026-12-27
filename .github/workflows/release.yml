@@ -1,8 +1,11 @@
-# Push a tag like v1.0 and GitHub builds Allcade.exe and puts it on the Releases page.
+# Every upload is built, and installed and removed once as a check.
+# Push a tag like v1.1 and the result also goes on the Releases page.
 name: Release
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+    paths-ignore: ["**.md"]
 permissions:
   contents: write
 jobs:
@@ -13,18 +16,54 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build
         working-directory: src-tauri
-        run: cargo build --release --locked
+        run: npx --yes @tauri-apps/cli@2 build
+      - name: Collect
+        shell: bash
+        run: |
+          cp src-tauri/target/release/Allcade.exe Allcade.exe
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe Allcade-Setup.exe
+          ls -la Allcade*.exe
+      - name: Install, open and uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Check($what, $ok) { if (-not $ok) { throw "Failed: $what" }; "ok: $what" }
+          $app = "$env:LOCALAPPDATA\Allcade\Allcade.exe"
+          $link = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Allcade.lnk"
+          $listed = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Allcade'
+          $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          Start-Process .\Allcade-Setup.exe /S -Wait
+          Check 'app is installed' (Test-Path $app)
+          Check 'Start menu entry opens it' ((New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath -eq $app)
+          Check 'listed in Windows Settings' (Test-Path $listed)
+          $p = Start-Process $app -PassThru
+          Start-Sleep 15
+          Check 'app stays open' (-not $p.HasExited)
+          Check 'app made its folder' (Test-Path "$env:LOCALAPPDATA\com.mygames.desktop")
+          Stop-Process -Id $p.Id -Force
+          Start-Sleep 3
+          if (-not (Test-Path $run)) { New-Item $run -Force | Out-Null }
+          Set-ItemProperty $run Allcade "`"$app`""
+          Start-Process "$env:LOCALAPPDATA\Allcade\uninstall.exe" /S -Wait
+          Start-Sleep 10
+          Check 'app is removed' (-not (Test-Path $app))
+          Check 'Start menu entry is removed' (-not (Test-Path $link))
+          Check 'no longer listed' (-not (Test-Path $listed))
+          Check 'no longer opens with Windows' ($null -eq (Get-ItemProperty $run).Allcade)
+          Check 'settings are kept' (Test-Path "$env:LOCALAPPDATA\com.mygames.desktop")
       - name: Publish
+        if: github.ref_type == 'tag'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp src-tauri/target/release/my-games.exe Allcade.exe
           cat > notes.md <<'N'
-          Download **Allcade.exe** below and open it. There is nothing to install.
+          **Allcade-Setup.exe** installs Allcade, adds it to the Start menu so Windows search finds it, and can be uninstalled from Windows Settings.
+
+          **Allcade.exe** is the same app without installing: download it and open it.
 
           Windows may say "Windows protected your PC", because the app is not signed. Choose **More info**, then **Run anyway**.
 
           For Windows 10 and 11.
           N
-          gh release create "$GITHUB_REF_NAME" Allcade.exe --title "Allcade ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+          gh release create "$GITHUB_REF_NAME" Allcade-Setup.exe Allcade.exe --title "Allcade ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
