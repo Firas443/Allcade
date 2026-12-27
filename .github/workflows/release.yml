@@ -1,0 +1,30 @@
+# Push a tag like v1.0 and GitHub builds Allcade.exe and puts it on the Releases page.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: src-tauri
+        run: cargo build --release --locked
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp src-tauri/target/release/my-games.exe Allcade.exe
+          cat > notes.md <<'N'
+          Download **Allcade.exe** below and open it. There is nothing to install.
+
+          Windows may say "Windows protected your PC", because the app is not signed. Choose **More info**, then **Run anyway**.
+
+          For Windows 10 and 11.
+          N
+          gh release create "$GITHUB_REF_NAME" Allcade.exe --title "Allcade ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
