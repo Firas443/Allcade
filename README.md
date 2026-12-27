@@ -2,7 +2,9 @@
 
 All the games on your Windows PC in one place, wherever they were installed.
 
-**[Download Allcade.exe](https://github.com/Firas443/Allcade/releases/latest/download/Allcade.exe)** (Windows 10 or 11, about 5 MB, nothing to install)
+**[Download the installer](https://github.com/Firas443/Allcade/releases/latest/download/Allcade-Setup.exe)** (Windows 10 or 11, a few MB)
+
+It adds Allcade to the Start menu, and you can uninstall it from Windows Settings. Prefer not to install anything? [Allcade.exe](https://github.com/Firas443/Allcade/releases/latest/download/Allcade.exe) is the same app in one file.
 
 Windows may say "Windows protected your PC", because the app is not signed. Choose **More info**, then **Run anyway**.
 
@@ -23,7 +25,7 @@ GOG, Ubisoft Connect, EA and Battle.net are new and have not been tried with rea
 - To find art, Allcade sends the names of your games to Steam and Microsoft.
 - Settings, art and play time stay on your PC, in `%LOCALAPPDATA%\com.mygames.desktop`.
 - Deleting a game sends its folder to the Recycle Bin, and always asks first.
-- Windows 10 may need Microsoft's [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). Windows 11 already has it.
+- Allcade needs Microsoft's [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). Windows 11 already has it, and the installer adds it when it is missing.
 
 ## Build it yourself
 
@@ -34,6 +36,6 @@ cd src-tauri
 cargo build --release
 ```
 
-The app is then in `src-tauri/target/release/my-games.exe`. It is made with Rust and [Tauri](https://tauri.app).
+The app is then in `src-tauri/target/release`. It is made with Rust and [Tauri](https://tauri.app).
 
 Game names, logos and art belong to their owners. Allcade is not connected to any of these stores.
